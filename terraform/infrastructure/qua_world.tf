@@ -67,10 +67,8 @@ check "default_branch_rename" {
 
   assert {
     condition = data.github_repository.current.default_branch == local.develop_branch
-    # error_message must reference only plan-time-known values: a newly
-    # created repo's data source resolves unknown, and interpolating the live
-    # default branch here would fail plan with "Invalid template interpolation
-    # value".
+    # Only plan-time values here: the data source is unknown for a new
+    # repository, and interpolating it fails the plan.
     error_message = "Repository ${local.github_repository_name}: the live default branch differs from '${local.develop_branch}'. Use GitHub's Rename branch feature (Settings → Branches → Rename) before applying — Terraform won't rename the branch on its own, and only the UI rename preserves PR refs and forks."
   }
 }
@@ -91,22 +89,6 @@ locals {
     actor_id   = 2740 # GET /apps/renovate
     actor_type = "Integration"
   }
-
-  admin_bypass = [local.admin_actor]
-
-  # Mode "pull_request" lets Renovate merge its pull requests without letting
-  # it push to develop, so it merges them without review once the required
-  # status checks pass.
-  merge_bypass = [
-    local.admin_actor,
-    merge(local.renovate_actor, { bypass_mode = "pull_request" }),
-  ]
-
-  # Renovate pushes to its branches directly, so it needs mode "always" there.
-  renovate_branch_bypass = [
-    local.admin_actor,
-    merge(local.renovate_actor, { bypass_mode = "always" }),
-  ]
 }
 
 resource "github_repository_ruleset" "default" {
@@ -125,7 +107,7 @@ resource "github_repository_ruleset" "default" {
   }
 
   dynamic "bypass_actors" {
-    for_each = local.admin_bypass
+    for_each = [local.admin_actor]
     content {
       actor_id    = bypass_actors.value.actor_id
       actor_type  = bypass_actors.value.actor_type
@@ -157,8 +139,13 @@ resource "github_repository_ruleset" "review" {
     }
   }
 
+  # Mode "pull_request" lets Renovate merge its pull requests past review
+  # without letting it push to develop. The checks rulesets still gate them.
   dynamic "bypass_actors" {
-    for_each = local.merge_bypass
+    for_each = [
+      local.admin_actor,
+      merge(local.renovate_actor, { bypass_mode = "pull_request" }),
+    ]
     content {
       actor_id    = bypass_actors.value.actor_id
       actor_type  = bypass_actors.value.actor_type
@@ -184,15 +171,9 @@ data "github_app" "actions" {
 }
 
 locals {
-  # The repository must run a job by this name, because rulesets on
-  # GitHub Free cannot restrict a pull request's source branch. It fails a
-  # pull request into master from anything but release/* or hotfix/*.
-  git_flow_source_check = "Check Git flow source branch"
-
-  # GitHub Actions check-run names, each unique on a pull request. A missing
-  # check blocks every merge, the admin's included, so leave out path-gated
-  # jobs. A check must fail only on what the pull request changes, so leave
-  # out dependency scans: they fail on newly disclosed advisories.
+  # A missing check blocks every merge, the admin's included, so path-gated
+  # jobs stay out. Dependency scans stay out too: a new advisory fails them on
+  # code the pull request didn't change.
   required_checks = [
     # The aggregator stands in for matrix legs, whose names change with the
     # versions they test. It must list every job it stands in for under
@@ -201,22 +182,20 @@ locals {
     "Plan the infrastructure layer",
   ]
 
-  # Requiring up-to-date branches makes Renovate rebase whenever the target
-  # moves. Each rebase can pull a newer release and restart its
-  # minimumReleaseAge wait, so the pull request may never merge. Renovate
-  # never targets release refs, so they avoid the loop.
   checks_refs = {
     develop = {
       refs     = local.develop_refs
       contexts = local.required_checks
-      # A check that passed stays green when develop moves, so only an
-      # up-to-date branch shows the plan its merge would apply.
-      strict = true
     }
     release = {
-      refs     = local.release_refs
-      contexts = concat([local.git_flow_source_check], local.required_checks)
-      strict   = true
+      refs = local.release_refs
+      contexts = concat(
+        # Rulesets on GitHub Free cannot restrict a pull request's source
+        # branch, so this job fails a pull request into master from anything
+        # but release/* or hotfix/*.
+        ["Check Git flow source branch"],
+        local.required_checks,
+      )
     }
   }
 }
@@ -244,7 +223,11 @@ resource "github_repository_ruleset" "checks" {
 
   rules {
     required_status_checks {
-      strict_required_status_checks_policy = each.value.strict
+      # A check that passed stays green when its target moves, so only an
+      # up-to-date branch shows the plan its merge would apply. Renovate then
+      # rebases whenever develop moves, and each rebase can restart its
+      # minimumReleaseAge wait.
+      strict_required_status_checks_policy = true
 
       dynamic "required_check" {
         for_each = each.value.contexts
@@ -274,8 +257,12 @@ resource "github_repository_ruleset" "renovate" {
     }
   }
 
+  # Renovate pushes to its branches directly, so it needs mode "always" there.
   dynamic "bypass_actors" {
-    for_each = local.renovate_branch_bypass
+    for_each = [
+      local.admin_actor,
+      merge(local.renovate_actor, { bypass_mode = "always" }),
+    ]
     content {
       actor_id    = bypass_actors.value.actor_id
       actor_type  = bypass_actors.value.actor_type
@@ -305,7 +292,7 @@ resource "github_repository_ruleset" "immutable_tags" {
   }
 
   dynamic "bypass_actors" {
-    for_each = local.admin_bypass
+    for_each = [local.admin_actor]
     content {
       actor_id    = bypass_actors.value.actor_id
       actor_type  = bypass_actors.value.actor_type
@@ -320,7 +307,7 @@ resource "github_repository_ruleset" "immutable_tags" {
   }
 }
 
-# Declared so a change in the UI drifts back.
+# Declared so Terraform reverts a change made in the UI.
 resource "github_repository_dependabot_security_updates" "qua_world" {
   repository = github_repository.qua_world.name
   enabled    = true
