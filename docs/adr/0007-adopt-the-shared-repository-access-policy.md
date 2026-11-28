@@ -45,10 +45,10 @@ qua-world follows ADR 0008, with these differences:
 
 ## Consequences
 
-- Every member's pull request waits for the operator, who alone approves and
-  merges it.
+- A member's pull request waits for a code owner's approval. Anyone with write
+  access can then merge it. Today only the operator has write access.
 - The weekly job from #162 opens a release pull request into `master`, then
   merges `master` back into `develop`. Neither merge happens on its own once CI
-  passes. Each needs the operator's merge or a bypass for the release job.
+  passes. Each needs a code owner's approval or a bypass for the release job.
   ADR 0008 leaves that choice open as
   [edge case #797](https://github.com/alunduil/alunduil-infrastructure/issues/1431#issuecomment-7243980772).
