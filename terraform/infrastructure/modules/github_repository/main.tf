@@ -14,7 +14,8 @@ locals {
   # re-presents its changes as conflicts.
   merge_methods = ["merge"]
 
-  # Release branches become master, so they take master's protections.
+  # Changes on a release branch ship when the branch merges into master, so the
+  # branch carries master's protections.
   release_refs   = ["refs/heads/${local.master_branch}", "refs/heads/release/**"]
   protected_refs = concat(local.develop_refs, local.release_refs)
 }
