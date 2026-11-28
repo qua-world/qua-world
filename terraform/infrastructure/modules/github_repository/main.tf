@@ -14,7 +14,8 @@ locals {
   # re-presents its changes as conflicts.
   merge_methods = ["merge"]
 
-  # Release branches become master, so they take master's protections.
+  # Changes on a release branch ship when the branch merges into master, so the
+  # branch carries master's protections.
   release_refs   = ["refs/heads/${local.master_branch}", "refs/heads/release/**"]
   protected_refs = concat(local.develop_refs, local.release_refs)
 }
@@ -36,12 +37,15 @@ resource "github_repository" "this" {
   allow_merge_commit     = contains(local.merge_methods, "merge")
   allow_squash_merge     = contains(local.merge_methods, "squash")
   allow_rebase_merge     = false
-  allow_auto_merge       = var.renovate_automerge
   allow_update_branch    = var.legacy.allow_update_branch
   merge_commit_title     = "MERGE_MESSAGE"
   merge_commit_message   = "PR_TITLE"
   delete_branch_on_merge = true
   archive_on_destroy     = true
+
+  # GitHub auto-merge doesn't apply Renovate's ruleset bypass, so Renovate
+  # merges its pull requests through its own merge call.
+  allow_auto_merge = false
 }
 
 resource "github_branch_default" "this" {
@@ -124,39 +128,6 @@ resource "github_repository_ruleset" "default" {
   }
 }
 
-# Merging a pull request updates the branch too, so only bypass actors can
-# merge.
-resource "github_repository_ruleset" "admin_only" {
-  count = var.admin_only_updates ? 1 : 0
-
-  name        = "admin-only"
-  repository  = github_repository.this.name
-  target      = "branch"
-  enforcement = "active"
-
-  depends_on = [github_branch_default.this]
-
-  conditions {
-    ref_name {
-      include = local.protected_refs
-      exclude = []
-    }
-  }
-
-  dynamic "bypass_actors" {
-    for_each = local.merge_bypass
-    content {
-      actor_id    = bypass_actors.value.actor_id
-      actor_type  = bypass_actors.value.actor_type
-      bypass_mode = bypass_actors.value.bypass_mode
-    }
-  }
-
-  rules {
-    update = true
-  }
-}
-
 # The admin bypasses because a solo maintainer can't satisfy a required review.
 resource "github_repository_ruleset" "review" {
   name        = "review"
@@ -188,6 +159,7 @@ resource "github_repository_ruleset" "review" {
       allowed_merge_methods             = local.merge_methods
       required_approving_review_count   = 0
       require_code_owner_review         = var.require_code_owner_review
+      require_last_push_approval        = var.require_code_owner_review
       required_review_thread_resolution = true
     }
   }
@@ -229,7 +201,7 @@ locals {
 }
 
 # No bypass actors: a merge that bypasses any ruleset skips every rule its
-# merger can bypass, so merges past admin-only would skip these checks too.
+# merger can bypass, so merges past review would skip these checks too.
 resource "github_repository_ruleset" "checks" {
   for_each = local.checks_refs
 
