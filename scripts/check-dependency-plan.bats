@@ -10,12 +10,13 @@ setup() {
     plan="$BATS_TEST_TMPDIR/plan.json"
     enabled='🚦 **Automerge**: Enabled.'
     disabled='🚦 **Automerge**: Disabled by config. Please merge this manually once you are satisfied.'
+    armed='{"enabled_by": {"login": "renovate[bot]"}}'
 }
 
-# write_pull_request <author> <body>
+# write_pull_request <author> <body> [auto-merge-json]
 write_pull_request() {
-    jq -n --arg author "$1" --arg body "$2" \
-        '{user: {login: $author}, body: $body}' >"$pull_request"
+    jq -n --arg author "$1" --arg body "$2" --argjson auto_merge "${3:-null}" \
+        '{user: {login: $author}, body: $body, auto_merge: $auto_merge}' >"$pull_request"
 }
 
 # write_plan <action>
@@ -36,11 +37,26 @@ write_plan() {
 }
 
 @test "rejects an automerging update that changes resources" {
-    write_pull_request 'renovate[bot]' "$enabled"
+    write_pull_request 'renovate[bot]' "$enabled" "$armed"
     write_plan update
     run "$script" "$pull_request" "$plan"
     [ "$status" -eq 1 ]
     [[ "$output" == *"::error::This dependency update changes resources"* ]]
+}
+
+@test "rejects an automerging update before Renovate turns auto-merge on" {
+    write_pull_request 'renovate[bot]' "$enabled"
+    write_plan update
+    run "$script" "$pull_request" "$plan"
+    [ "$status" -eq 1 ]
+}
+
+@test "rejects a held update that still has auto-merge on" {
+    write_pull_request 'renovate[bot]' "$disabled" "$armed"
+    write_plan update
+    run "$script" "$pull_request" "$plan"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Disable auto-merge"* ]]
 }
 
 @test "rejects an automerging update whose release notes say Disabled" {
@@ -59,7 +75,7 @@ write_plan() {
 }
 
 @test "accepts an automerging update that changes nothing" {
-    write_pull_request 'renovate[bot]' "$enabled"
+    write_pull_request 'renovate[bot]' "$enabled" "$armed"
     write_plan no-op
     run "$script" "$pull_request" "$plan"
     [ "$status" -eq 0 ]

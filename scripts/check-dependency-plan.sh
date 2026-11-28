@@ -30,6 +30,7 @@ plan="$2"
 # and succeeding.
 author=$(jq -nr 'input | .user.login' "$pull_request")
 body=$(jq -nr 'input | .body // ""' "$pull_request")
+auto_merge=$(jq -nr 'input | .auto_merge != null' "$pull_request")
 
 held=false
 if [ "$author" = 'renovate[bot]' ]; then
@@ -57,6 +58,13 @@ fi
 
 if [ "$held" != true ]; then
   echo "::error::This dependency update changes resources; see the plan comment."
+  exit 1
+fi
+
+# Renovate leaves auto-merge on when it starts holding an update, so GitHub
+# would merge the update as soon as this check passed.
+if [ "$auto_merge" = true ]; then
+  echo "::error::This held update changes resources and auto-merge is on. Disable auto-merge, then re-run this job."
   exit 1
 fi
 
