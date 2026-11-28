@@ -65,19 +65,9 @@ variable "require_code_owner_review" {
   type        = bool
   default     = false
   description = <<-EOT
-    Require a code owner's approval before merging into develop, master, or
-    release/**. Gates only pull requests that change a path
-    .github/CODEOWNERS assigns.
-  EOT
-}
-
-variable "admin_only_updates" {
-  type        = bool
-  default     = true
-  description = <<-EOT
-    Only the repository admin, and Renovate under renovate_automerge, can
-    push or merge to develop, master, or release/**. Set false once others
-    merge pull requests.
+    Require a code owner's approval of the last push before merging into
+    develop, master, or release/**. Gates only pull requests that change a
+    path assigned in .github/CODEOWNERS.
   EOT
 }
 
@@ -86,8 +76,7 @@ variable "renovate_automerge" {
   default     = false
   description = <<-EOT
     Renovate merges its own pull requests without review once the required
-    status checks pass; GitHub auto-merge ignores checks that aren't
-    required. Only Renovate can push to renovate/**.
+    status checks pass. Only Renovate can push to renovate/**.
   EOT
 
   validation {
