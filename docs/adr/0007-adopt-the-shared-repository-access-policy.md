@@ -14,7 +14,7 @@ Proposed
 
 The operator, `@alunduil`, is admin of the organization and the repository and
 its sole code owner. The operator's repositories share one merge policy,
-[alunduil-infrastructure's ADR 0008](https://github.com/alunduil/alunduil-infrastructure/pull/1433):
+[alunduil-infrastructure's ADR 0008](https://github.com/alunduil/alunduil-infrastructure/blob/main/docs/adr/0008-gate-every-merge-on-code-owner-review.md):
 
 - A code owner approves the last push before a merge.
 - The admin and Renovate bypass that review.
