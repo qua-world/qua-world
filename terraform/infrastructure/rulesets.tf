@@ -2,82 +2,20 @@
 #
 # SPDX-License-Identifier: MIT
 
-locals {
-  develop_branch = "develop"
-  master_branch  = "master"
-
-  # A literal ref, because ~DEFAULT_BRANCH would move develop's rules to
-  # whichever branch became the default.
-  develop_refs = ["refs/heads/${local.develop_branch}"]
-
-  # A squashed release shares no ancestry with develop, so the next release
-  # re-presents its changes as conflicts.
-  merge_methods = ["merge"]
-
-  # Changes on a release branch ship when the branch merges into master, so the
-  # branch carries master's protections.
-  release_refs   = ["refs/heads/${local.master_branch}", "refs/heads/release/**"]
-  protected_refs = concat(local.develop_refs, local.release_refs)
-}
-
-# Public because the org is on GitHub Free, where a private repository cannot
-# have rulesets. Dependabot alerts come from the org's enforced code security
-# configuration, which the provider cannot override per repository.
-resource "github_repository" "qua_world" {
-  name        = local.github_repository_name
-  description = "GUI Client and Client Interfaces for qua.world"
-  topics      = ["client", "game", "haskell", "mmo"]
-
-  visibility             = "public"
-  has_issues             = true
-  has_projects           = false
-  has_wiki               = false
-  has_discussions        = false
-  allow_merge_commit     = contains(local.merge_methods, "merge")
-  allow_squash_merge     = contains(local.merge_methods, "squash")
-  allow_rebase_merge     = false
-  allow_update_branch    = true
-  merge_commit_title     = "MERGE_MESSAGE"
-  merge_commit_message   = "PR_TITLE"
-  delete_branch_on_merge = true
-  archive_on_destroy     = true
-
-  # GitHub auto-merge doesn't apply Renovate's ruleset bypass, so Renovate
-  # merges its pull requests through its own merge call.
-  allow_auto_merge = false
-}
-
-resource "github_branch_default" "qua_world" {
-  repository = github_repository.qua_world.name
-  branch     = local.develop_branch
-}
-
-resource "github_branch" "master" {
-  repository    = github_repository.qua_world.name
-  branch        = local.master_branch
-  source_branch = local.develop_branch
-
-  depends_on = [github_branch_default.qua_world]
-}
-
-check "default_branch_rename" {
-  data "github_repository" "current" {
-    name = local.github_repository_name
-  }
-
-  assert {
-    condition = data.github_repository.current.default_branch == local.develop_branch
-    # Only plan-time values here: the data source is unknown for a new
-    # repository, and interpolating it fails the plan.
-    error_message = "Repository ${local.github_repository_name}: the live default branch differs from '${local.develop_branch}'. Use GitHub's Rename branch feature (Settings → Branches → Rename) before applying — Terraform won't rename the branch on its own, and only the UI rename preserves PR refs and forks."
-  }
-}
-
 # Rulesets, because classic branch protection has no bypass actors. A bypass
 # applies to a whole ruleset, so each ruleset holds one policy and a bypass
 # skips only that policy.
 
 locals {
+  # A literal ref, because ~DEFAULT_BRANCH would move develop's rules to
+  # whichever branch became the default.
+  develop_refs = ["refs/heads/${local.develop_branch}"]
+
+  # Changes on a release branch ship when the branch merges into master, so the
+  # branch carries master's protections.
+  release_refs   = ["refs/heads/${local.master_branch}", "refs/heads/release/**"]
+  protected_refs = concat(local.develop_refs, local.release_refs)
+
   # Mode "always" lets the admin push directly, not only merge.
   admin_actor = {
     actor_id    = 5 # built-in repository "admin" role
@@ -303,119 +241,4 @@ resource "github_repository_ruleset" "immutable_tags" {
     deletion = true
     update   = true
   }
-}
-
-# Declared so Terraform reverts a change made in the UI.
-resource "github_repository_dependabot_security_updates" "qua_world" {
-  repository = github_repository.qua_world.name
-  enabled    = true
-}
-
-# Applies only to jobs without a permissions: block.
-resource "github_workflow_repository_permissions" "qua_world" {
-  repository                       = github_repository.qua_world.name
-  default_workflow_permissions     = "read"
-  can_approve_pull_request_reviews = false
-}
-
-# Declared because destroying it resets the repository to allow every action,
-# whatever the org allowlist says. GitHub rejects "all" under an org that
-# selects actions, so the repository repeats the org's allowlist.
-resource "github_actions_repository_permissions" "qua_world" {
-  repository      = github_repository.qua_world.name
-  allowed_actions = "selected"
-
-  allowed_actions_config {
-    github_owned_allowed = true
-    verified_allowed     = true
-    patterns_allowed     = github_actions_organization_permissions.org.allowed_actions_config[0].patterns_allowed
-  }
-}
-
-# Import blocks are no-ops once their resource is in state, so they stay.
-import {
-  to = github_repository.qua_world
-  id = local.github_repository_name
-}
-
-import {
-  to = github_branch_default.qua_world
-  id = local.github_repository_name
-}
-
-# The third field sets source_branch, which otherwise imports as "main" and
-# forces a replacement.
-import {
-  to = github_branch.master
-  id = "${local.github_repository_name}:${local.master_branch}:${local.develop_branch}"
-}
-
-import {
-  to = github_repository_dependabot_security_updates.qua_world
-  id = local.github_repository_name
-}
-
-import {
-  to = github_workflow_repository_permissions.qua_world
-  id = local.github_repository_name
-}
-
-import {
-  to = github_actions_repository_permissions.qua_world
-  id = local.github_repository_name
-}
-
-moved {
-  from = module.qua_world.github_repository.this
-  to   = github_repository.qua_world
-}
-
-moved {
-  from = module.qua_world.github_branch_default.this
-  to   = github_branch_default.qua_world
-}
-
-moved {
-  from = module.qua_world.github_branch.long_lived["master"]
-  to   = github_branch.master
-}
-
-moved {
-  from = module.qua_world.github_repository_ruleset.default
-  to   = github_repository_ruleset.default
-}
-
-moved {
-  from = module.qua_world.github_repository_ruleset.review
-  to   = github_repository_ruleset.review
-}
-
-moved {
-  from = module.qua_world.github_repository_ruleset.checks
-  to   = github_repository_ruleset.checks
-}
-
-moved {
-  from = module.qua_world.github_repository_ruleset.renovate[0]
-  to   = github_repository_ruleset.renovate
-}
-
-moved {
-  from = module.qua_world.github_repository_ruleset.immutable_tags
-  to   = github_repository_ruleset.immutable_tags
-}
-
-moved {
-  from = module.qua_world.github_repository_dependabot_security_updates.this
-  to   = github_repository_dependabot_security_updates.qua_world
-}
-
-moved {
-  from = module.qua_world.github_workflow_repository_permissions.this
-  to   = github_workflow_repository_permissions.qua_world
-}
-
-moved {
-  from = module.qua_world.github_actions_repository_permissions.this
-  to   = github_actions_repository_permissions.qua_world
 }
