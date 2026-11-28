@@ -181,8 +181,12 @@ locals {
     "Check CI results",
     "Plan the infrastructure layer",
   ]
+}
 
-  checks_refs = {
+# No bypass actors: a merge that bypasses any ruleset skips every rule its
+# merger can bypass, so merges past review would skip these checks too.
+resource "github_repository_ruleset" "checks" {
+  for_each = {
     develop = {
       refs     = local.develop_refs
       contexts = local.required_checks
@@ -198,12 +202,6 @@ locals {
       )
     }
   }
-}
-
-# No bypass actors: a merge that bypasses any ruleset skips every rule its
-# merger can bypass, so merges past review would skip these checks too.
-resource "github_repository_ruleset" "checks" {
-  for_each = local.checks_refs
 
   name        = "checks-${each.key}"
   repository  = github_repository.qua_world.name
@@ -224,9 +222,9 @@ resource "github_repository_ruleset" "checks" {
   rules {
     required_status_checks {
       # A check that passed stays green when its target moves, so only an
-      # up-to-date branch shows the plan its merge would apply. Renovate then
-      # rebases whenever develop moves, and each rebase can restart its
-      # minimumReleaseAge wait.
+      # up-to-date branch shows the plan its merge would apply. As a cost,
+      # Renovate rebases whenever develop moves, and each rebase can restart
+      # its minimumReleaseAge wait.
       strict_required_status_checks_policy = true
 
       dynamic "required_check" {
@@ -349,7 +347,7 @@ import {
 # forces a replacement.
 import {
   to = github_branch.master
-  id = "${local.github_repository_name}:master:develop"
+  id = "${local.github_repository_name}:${local.master_branch}:${local.develop_branch}"
 }
 
 import {
