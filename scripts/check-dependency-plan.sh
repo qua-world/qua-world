@@ -6,7 +6,7 @@
 
 #
 # Fail a dependency update whose plan changes resources, unless Renovate holds
-# the update for the admin to merge.
+# the update for code-owner review.
 #
 # Nobody can bypass the ruleset that requires this check, so a held update
 # failing here would be unmergeable.
@@ -34,7 +34,8 @@ body=$(jq -nr 'input | .body // ""' "$pull_request")
 held=false
 if [ "$author" = 'renovate[bot]' ]; then
   # The body quotes upstream release notes, so a release could include the
-  # Disabled text. Testing Enabled first keeps that from opening the gate.
+  # Disabled text. Testing Enabled first keeps such a release from marking the
+  # update held.
   case "$body" in
     *'**Automerge**: Enabled'*) ;;
     *'**Automerge**: Disabled'*) held=true ;;
