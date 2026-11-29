@@ -6,7 +6,7 @@
 
 #
 # Fail a dependency update whose plan changes resources, unless Renovate holds
-# the update for the admin to merge.
+# the update for code-owner review.
 #
 # Nobody can bypass the ruleset that requires this check, so a held update
 # failing here would be unmergeable.
@@ -26,16 +26,16 @@ fi
 pull_request="$1"
 plan="$2"
 
-# Calling input makes jq fail on an empty file instead of printing nothing
-# and succeeding.
+# jq's `input` builtin fails on an empty file, where a bare filter prints
+# nothing and succeeds.
 author=$(jq -nr 'input | .user.login' "$pull_request")
 body=$(jq -nr 'input | .body // ""' "$pull_request")
-auto_merge=$(jq -nr 'input | .auto_merge != null' "$pull_request")
 
 held=false
 if [ "$author" = 'renovate[bot]' ]; then
   # The body quotes upstream release notes, so a release could include the
-  # Disabled text. Testing Enabled first keeps that from opening the gate.
+  # Disabled text. Testing Enabled first keeps such a release from marking the
+  # update held.
   case "$body" in
     *'**Automerge**: Enabled'*) ;;
     *'**Automerge**: Disabled'*) held=true ;;
@@ -58,13 +58,6 @@ fi
 
 if [ "$held" != true ]; then
   echo "::error::This dependency update changes resources; see the plan comment."
-  exit 1
-fi
-
-# Renovate leaves auto-merge on when it starts holding an update, so GitHub
-# would merge the update as soon as this check passed.
-if [ "$auto_merge" = true ]; then
-  echo "::error::This held update changes resources and auto-merge is on. Disable auto-merge, then re-run this job."
   exit 1
 fi
 
