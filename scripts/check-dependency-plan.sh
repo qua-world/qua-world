@@ -26,8 +26,8 @@ fi
 pull_request="$1"
 plan="$2"
 
-# Calling input makes jq fail on an empty file instead of printing nothing
-# and succeeding.
+# jq's `input` builtin fails on an empty file, where a bare filter prints
+# nothing and succeeds.
 author=$(jq -nr 'input | .user.login' "$pull_request")
 body=$(jq -nr 'input | .body // ""' "$pull_request")
 
