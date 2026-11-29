@@ -93,7 +93,7 @@
       "automerge": false
     },
     {
-      "description": "These majors change only CI, and a required check runs the new runner, action, or hook on the pull request. A container image sets the glibc and libraries the AppImage jobs build and launch against, so its majors wait.",
+      "description": "A major to a runner image, an action, or a pre-commit hook changes only CI, and a required check runs it on the pull request. Container images are exempt: one sets the glibc and libraries the AppImage builds and launches against.",
       "matchManagers": [
         "github-actions",
         "pre-commit"
@@ -128,7 +128,7 @@
       "automerge": false
     },
     {
-      "description": "No pull request runs the scheduled sweep, so its new major would first run on develop. Runner images are exempt: the pull request's CI jobs run the same image.",
+      "description": "No pull request runs the daily stale sweep, so a major to its actions would first run on develop. Runner images are exempt: CI runs the same image on the pull request.",
       "matchFileNames": [
         ".github/workflows/daily.yml"
       ],
