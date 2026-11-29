@@ -93,6 +93,20 @@
       "automerge": false
     },
     {
+      "description": "A major to a runner image, an action, or a pre-commit hook changes only CI, and a required check runs it on the pull request. Container images are exempt: one sets the glibc and libraries the AppImage builds and launches against.",
+      "matchManagers": [
+        "github-actions",
+        "pre-commit"
+      ],
+      "matchDatasources": [
+        "!docker"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "automerge": true
+    },
+    {
       "description": "The admin applies the bootstrap layer by hand with admin credentials, and no CI job plans it",
       "matchFileNames": [
         "terraform/bootstrap/**"
@@ -110,6 +124,19 @@
       "description": "A newer Terraform can write state an older one cannot read, so an applied bump cannot always be reverted",
       "matchDepNames": [
         "hashicorp/terraform"
+      ],
+      "automerge": false
+    },
+    {
+      "description": "No pull request runs the daily stale sweep, so a major to its actions would first run on develop. Runner images are exempt: CI runs the same image on the pull request.",
+      "matchFileNames": [
+        ".github/workflows/daily.yml"
+      ],
+      "matchDatasources": [
+        "!github-runners"
+      ],
+      "matchUpdateTypes": [
+        "major"
       ],
       "automerge": false
     },
