@@ -11,6 +11,12 @@ locals {
   merge_methods = ["merge"]
 }
 
+# Import blocks are no-ops once their resource is in state, so they stay.
+import {
+  to = github_repository.qua_world
+  id = local.github_repository_name
+}
+
 # Public because the org is on GitHub Free, where a private repository cannot
 # have rulesets. Dependabot alerts come from the org's enforced code security
 # configuration, which the provider cannot override per repository.
@@ -38,9 +44,21 @@ resource "github_repository" "qua_world" {
   allow_auto_merge = false
 }
 
+import {
+  to = github_branch_default.qua_world
+  id = local.github_repository_name
+}
+
 resource "github_branch_default" "qua_world" {
   repository = github_repository.qua_world.name
   branch     = local.develop_branch
+}
+
+# The third field sets source_branch, which otherwise imports as "main" and
+# forces a replacement.
+import {
+  to = github_branch.master
+  id = "${local.github_repository_name}:${local.master_branch}:${local.develop_branch}"
 }
 
 resource "github_branch" "master" {

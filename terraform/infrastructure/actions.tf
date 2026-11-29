@@ -2,10 +2,21 @@
 #
 # SPDX-License-Identifier: MIT
 
+# Import blocks are no-ops once their resource is in state, so they stay.
+import {
+  to = github_repository_dependabot_security_updates.qua_world
+  id = local.github_repository_name
+}
+
 # Declared so Terraform reverts a change made in the UI.
 resource "github_repository_dependabot_security_updates" "qua_world" {
   repository = github_repository.qua_world.name
   enabled    = true
+}
+
+import {
+  to = github_workflow_repository_permissions.qua_world
+  id = local.github_repository_name
 }
 
 # Applies only to jobs without a permissions: block.
@@ -13,6 +24,11 @@ resource "github_workflow_repository_permissions" "qua_world" {
   repository                       = github_repository.qua_world.name
   default_workflow_permissions     = "read"
   can_approve_pull_request_reviews = false
+}
+
+import {
+  to = github_actions_repository_permissions.qua_world
+  id = local.github_repository_name
 }
 
 # Declared because destroying it resets the repository to allow every action,
