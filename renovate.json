@@ -7,7 +7,8 @@
   "extends": [
     "config:best-practices",
     "security:openssf-scorecard",
-    "customManagers:githubActionsVersions"
+    "customManagers:githubActionsVersions",
+    "helpers:pinGitHubActionDigestsToSemver"
   ],
   "timezone": "Europe/London",
   "reviewers": [
@@ -62,8 +63,6 @@
       // period strands them on a pending status check with no pull request.
       "matchUpdateTypes": [
         "pin",
-        "pinDigest",
-        "digest",
         "lockFileMaintenance",
         "lockfileUpdate",
         "rollback",
@@ -71,6 +70,18 @@
         "replacement"
       ],
       "minimumReleaseAge": null
+    },
+    {
+      "description": "A full version tag such as v4.2.1 shouldn't move, so a new digest under it means the tag was re-pointed. New releases still arrive as version updates",
+      "matchDepTypes": [
+        "action",
+        "workflow"
+      ],
+      "matchUpdateTypes": [
+        "digest"
+      ],
+      "matchCurrentValue": "/^v?\\d+\\.\\d+\\.\\d+$/",
+      "enabled": false
     },
     {
       // A hold overrides this rule only when listed after it.
