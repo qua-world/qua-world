@@ -104,7 +104,7 @@
       "automerge": false
     },
     {
-      "description": "QuickCheck, tasty, tasty-hunit, tasty-quickcheck, and temporary appear only in the test suite, so they ship in nothing, and Build and test compiles and runs the suite against a new major on the pull request. The cabal manager reports no stanza, so the rule names each package. It skips build-tool-depends, so tasty-discover gets no updates",
+      "description": "A package used only by the test suite ships in nothing, and a required check builds and runs the suite against its new major on the pull request",
       "matchManagers": [
         "haskell-cabal"
       ],
