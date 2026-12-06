@@ -104,6 +104,23 @@
       "automerge": false
     },
     {
+      "description": "QuickCheck, tasty, tasty-hunit, tasty-quickcheck, and temporary appear only in the test suite, so they ship in nothing, and Build and test compiles and runs the suite against a new major on the pull request. The cabal manager reports no stanza, so the rule names each package. It skips build-tool-depends, so tasty-discover gets no updates",
+      "matchManagers": [
+        "haskell-cabal"
+      ],
+      "matchDepNames": [
+        "QuickCheck",
+        "tasty",
+        "tasty-hunit",
+        "tasty-quickcheck",
+        "temporary"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "automerge": true
+    },
+    {
       "description": "A major to a runner image, an action, or a pre-commit hook changes only CI, and a required check runs it on the pull request. Container images are exempt: one sets the glibc and libraries the AppImage builds and launches against.",
       "matchManagers": [
         "github-actions",
