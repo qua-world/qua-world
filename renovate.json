@@ -7,7 +7,8 @@
   "extends": [
     "config:best-practices",
     "security:openssf-scorecard",
-    "customManagers:githubActionsVersions"
+    "customManagers:githubActionsVersions",
+    "helpers:pinGitHubActionDigestsToSemver"
   ],
   "timezone": "Europe/London",
   "reviewers": [
@@ -62,8 +63,6 @@
       // period strands them on a pending status check with no pull request.
       "matchUpdateTypes": [
         "pin",
-        "pinDigest",
-        "digest",
         "lockFileMaintenance",
         "lockfileUpdate",
         "rollback",
@@ -71,6 +70,18 @@
         "replacement"
       ],
       "minimumReleaseAge": null
+    },
+    {
+      "description": "A full version tag such as v4.2.1 shouldn't move, so a new digest under it means the tag was re-pointed. New releases still arrive as version updates",
+      "matchDepTypes": [
+        "action",
+        "workflow"
+      ],
+      "matchUpdateTypes": [
+        "digest"
+      ],
+      "matchCurrentValue": "/^v?\\d+\\.\\d+\\.\\d+$/",
+      "enabled": false
     },
     {
       // A hold overrides this rule only when listed after it.
@@ -91,6 +102,23 @@
         "!pre-commit"
       ],
       "automerge": false
+    },
+    {
+      "description": "A package used only by the test suite ships in nothing, and a required check builds and runs the suite against its new major on the pull request",
+      "matchManagers": [
+        "haskell-cabal"
+      ],
+      "matchDepNames": [
+        "QuickCheck",
+        "tasty",
+        "tasty-hunit",
+        "tasty-quickcheck",
+        "temporary"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "automerge": true
     },
     {
       "description": "A major to a runner image, an action, or a pre-commit hook changes only CI, and a required check runs it on the pull request. Container images are exempt: one sets the glibc and libraries the AppImage builds and launches against.",
