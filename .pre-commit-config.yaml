@@ -72,6 +72,12 @@ repos:
   # these are pinned in the CI workflow's pre-commit job instead.
   - repo: local
     hooks:
+      - id: check-test-only-dependencies
+        name: check test-only dependencies
+        entry: scripts/check-test-only-dependencies.sh
+        language: system
+        files: ^(renovate\.json|[^/]+\.cabal)$
+        pass_filenames: false
       - id: just-fmt-check
         name: just --fmt --check
         entry: just --fmt --check
