@@ -50,7 +50,7 @@ library
     , QuickCheck >= 2.14 && < 2.19'
     run "$script"
     [ "$status" -eq 1 ]
-    [[ "$output" == *"line=8::QuickCheck is in library build-depends"* ]]
+    [[ "$output" == *"line=8::library depends on QuickCheck, but"* ]]
 }
 
 @test "rejects a listed package on the build-depends line itself" {
@@ -59,7 +59,7 @@ library
   build-depends: tasty, base'
     run "$script"
     [ "$status" -eq 1 ]
-    [[ "$output" == *"tasty is in library build-depends"* ]]
+    [[ "$output" == *"library depends on tasty,"* ]]
 }
 
 @test "rejects a listed package in a named executable" {
@@ -70,7 +70,7 @@ executable p-exe
     , tasty'
     run "$script"
     [ "$status" -eq 1 ]
-    [[ "$output" == *"tasty is in executable p-exe build-depends"* ]]
+    [[ "$output" == *"executable p-exe depends on tasty,"* ]]
 }
 
 @test "rejects a listed package in a benchmark" {
@@ -80,7 +80,7 @@ benchmark p-bench
       tasty'
     run "$script"
     [ "$status" -eq 1 ]
-    [[ "$output" == *"tasty is in benchmark p-bench build-depends"* ]]
+    [[ "$output" == *"benchmark p-bench depends on tasty,"* ]]
 }
 
 @test "rejects a listed package under a conditional" {
@@ -93,7 +93,7 @@ library
         QuickCheck'
     run "$script"
     [ "$status" -eq 1 ]
-    [[ "$output" == *"QuickCheck is in library build-depends"* ]]
+    [[ "$output" == *"library depends on QuickCheck,"* ]]
 }
 
 @test "rejects a listed package a library imports from a common stanza" {
@@ -109,7 +109,7 @@ library
   import:              warnings, outer'
     run "$script"
     [ "$status" -eq 1 ]
-    [[ "$output" == *"QuickCheck is in library (through common inner) build-depends"* ]]
+    [[ "$output" == *"library depends on QuickCheck through common inner,"* ]]
 }
 
 @test "accepts a common stanza imported by the test suite alone" {
@@ -139,8 +139,8 @@ library internal
       tasty'
     run "$script"
     [ "$status" -eq 1 ]
-    [[ "$output" == *"QuickCheck is in library build-depends"* ]]
-    [[ "$output" == *"tasty is in library internal build-depends"* ]]
+    [[ "$output" == *"library depends on QuickCheck,"* ]]
+    [[ "$output" == *"library internal depends on tasty,"* ]]
 }
 
 @test "reads the list from the repository's renovate.json" {
@@ -151,7 +151,7 @@ library
       temporary'
     run "$script"
     [ "$status" -eq 1 ]
-    [[ "$output" == *"temporary is in library build-depends"* ]]
+    [[ "$output" == *"library depends on temporary,"* ]]
 }
 
 @test "rejects a renovate.json with no test-only rule" {

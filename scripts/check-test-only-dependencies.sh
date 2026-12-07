@@ -5,15 +5,15 @@
 # SPDX-License-Identifier: MIT
 
 #
-# Fail when a package Renovate automerges majors for as test-only appears in
-# any cabal stanza other than a test suite.
+# Fail when a cabal stanza other than a test suite depends on a package that
+# renovate.json lists as test-only.
 #
-# Renovate's haskell-cabal manager does not record which stanza a dependency
-# comes from, so the automerge rule lists the packages by name. Without this
-# check, a library or executable could start depending on one and its majors
-# would keep automerging.
+# Renovate automerges majors for the listed packages. Its haskell-cabal manager
+# does not record which stanza a dependency comes from, so renovate.json names
+# the packages instead of matching the test suite. A listed package added to a
+# library or executable would keep automerging.
 #
-# A stanza's dependencies include those of every common stanza it imports.
+# A stanza depends on everything in the common stanzas it imports.
 #
 # Usage: check-test-only-dependencies.sh
 #
@@ -37,9 +37,8 @@ fi
 
 cabal_file="${cabal_files[0]}"
 
-# renovate.json carries whole-line // comments, which jq rejects. A comment
-# trailing a value still fails the parse, so the check cannot pass on a list
-# it did not read.
+# jq rejects comments, and renovate.json uses whole-line ones. A comment after
+# a value fails the parse; move it to its own line.
 listed=$(sed '/^[[:space:]]*\/\//d' renovate.json | jq -r '
   [.packageRules[]?
    | select(.automerge == true
@@ -48,7 +47,7 @@ listed=$(sed '/^[[:space:]]*\/\//d' renovate.json | jq -r '
    | .matchDepNames[]?]
   | unique | join(" ")')
 
-# GitHub reads ::error workflow commands from stdout, so these stay off stderr.
+# GitHub reads ::error workflow commands from stdout, so errors stay off stderr.
 if [ -z "$listed" ]; then
   echo "::error file=renovate.json::no haskell-cabal rule automerges majors for named packages"
   exit 1
@@ -78,23 +77,23 @@ awk -v listed="$listed" -v file="$cabal_file" '
         imports[stanza, ++import_count[stanza]] = parts[i]
   }
 
-  # Visits each common stanza at most once per importing stanza, so an import
-  # cycle terminates.
-  function check(owner, current, via,    i, name, j, label) {
+  # Each owner reports a common stanza once, even when several imports reach it
+  # or the imports form a cycle.
+  function report_test_only(owner, current, via,    i, package, through, j, common) {
     for (i = 1; i <= dep_count[current]; i++) {
-      name = deps[current, i]
-      if (name in test_only) {
-        label = owner (via == "" ? "" : " (through common " via ")")
-        printf "::error file=%s,line=%d::%s is in %s build-depends, but renovate.json automerges its majors as test-only\n", \
-          file, dep_line[current, i], name, label
+      package = deps[current, i]
+      if (package in test_only) {
+        through = via == "" ? "" : " through common " via
+        printf "::error file=%s,line=%d::%s depends on %s%s, but renovate.json lists %s as test-only\n", \
+          file, dep_line[current, i], owner, package, through, package
         failed = 1
       }
     }
     for (j = 1; j <= import_count[current]; j++) {
-      name = "common " imports[current, j]
-      if (!((owner, name) in seen)) {
-        seen[owner, name] = 1
-        check(owner, name, imports[current, j])
+      common = "common " imports[current, j]
+      if (!((owner, common) in seen)) {
+        seen[owner, common] = 1
+        report_test_only(owner, common, imports[current, j])
       }
     }
   }
@@ -103,7 +102,6 @@ awk -v listed="$listed" -v file="$cabal_file" '
     n = split(listed, names, " ")
     for (i = 1; i <= n; i++)
       test_only[names[i]] = 1
-    stanza = ""
   }
 
   /^[ \t]*--/ || /^[ \t]*$/ { next }
@@ -117,9 +115,8 @@ awk -v listed="$listed" -v file="$cabal_file" '
     }
     kind = tolower($1)
     stanza = kind ($2 == "" ? "" : " " $2)
-    if (kind != "common")
+    if (kind != "common" && kind != "test-suite")
       owners[++owner_count] = stanza
-    is_test[stanza] = (kind == "test-suite")
     next
   }
 
@@ -148,8 +145,7 @@ awk -v listed="$listed" -v file="$cabal_file" '
 
   END {
     for (i = 1; i <= owner_count; i++)
-      if (!is_test[owners[i]])
-        check(owners[i], owners[i], "")
+      report_test_only(owners[i], owners[i], "")
     exit failed
   }
 ' "$cabal_file"
