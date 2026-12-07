@@ -139,7 +139,7 @@
       "automerge": false
     },
     {
-      "description": "No pull request runs the daily stale sweep, so a major to a third-party action would first run on develop. GitHub-owned actions are exempt: a broken one fails the next run on develop and prunes nothing. Runner images are exempt: CI runs the same image on the pull request.",
+      "description": "No pull request runs the daily stale sweep, so a major to a third-party action would first run on develop. GitHub-owned actions are exempt: a broken one fails loudly and prunes nothing. Runner images are exempt: CI runs the same image on the pull request.",
       "matchFileNames": [
         ".github/workflows/daily.yml"
       ],
@@ -155,7 +155,7 @@
       "automerge": false
     },
     {
-      "description": "A release job runs its actions beside its publishing credential. The infrastructure plan, the apply, and the deployer access check run their actions beside a credential that can read an App's private key. A tampered third-party action could take that credential. GitHub-owned actions and runner images are exempt: GitHub supplies the runner and issues the job's OIDC token, so the job already trusts GitHub, and the release-age wait covers tampering.",
+      "description": "A release job runs its actions beside its publishing credential. The infrastructure plan, the apply, and the deployer access check run their actions beside a credential that can read an App's private key. A tampered third-party action could steal either credential. GitHub-owned actions and runner images are exempt: GitHub supplies the runner and issues the job's OIDC token, so the job already trusts GitHub.",
       "matchFileNames": [
         ".github/workflows/release.yml",
         ".github/workflows/pull-request.yml",
