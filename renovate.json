@@ -84,6 +84,19 @@
       "enabled": false
     },
     {
+      "description": "An AppImage runs only on a glibc at least as new as its build's, so the build image's major sets the oldest distro the AppImage launches on. A new major waits until the oldest supported distro moves",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "almalinux"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "enabled": false
+    },
+    {
       // A hold overrides this rule only when listed after it.
       "matchUpdateTypes": [
         "minor",
