@@ -15,7 +15,6 @@ setup() {
       // A comment the check has to read past.
       "matchManagers": ["haskell-cabal"],
       "matchDepNames": ["QuickCheck", "tasty"],
-      "matchUpdateTypes": ["major"],
       "automerge": true
     }
   ]

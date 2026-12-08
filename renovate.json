@@ -84,12 +84,13 @@
       "enabled": false
     },
     {
-      "description": "An AppImage runs only on a glibc at least as new as its build's, so the build image's major sets the oldest distro the AppImage launches on. A new major waits until the oldest supported distro moves",
+      "description": "An AppImage runs only on a glibc at least as new as its build's, so the build image's major sets the oldest distro the AppImage launches on, and the launch test runs it on that distro. A new major to either waits until the oldest supported distro moves",
       "matchDatasources": [
         "docker"
       ],
       "matchPackageNames": [
-        "almalinux"
+        "almalinux",
+        "ubuntu"
       ],
       "matchUpdateTypes": [
         "major"
@@ -109,6 +110,13 @@
       "automerge": true
     },
     {
+      "description": "Hackage records no release dates, so a cabal update skips the three-day wait and waits for review instead",
+      "matchManagers": [
+        "haskell-cabal"
+      ],
+      "automerge": false
+    },
+    {
       "description": "A breaking change, such as a semver 0.x minor, can pass every check and still break behaviour no test covers. A pre-commit hook ships in nothing, and CI runs its new version over every file it governs",
       "matchIsBreaking": true,
       "matchManagers": [
@@ -117,7 +125,7 @@
       "automerge": false
     },
     {
-      "description": "A package used only by the test suite ships in nothing, and a required check builds and runs the suite against its new major on the pull request",
+      "description": "A package used only by the test suite ships in nothing, and a required check builds and runs the suite against its new version on the pull request",
       "matchManagers": [
         "haskell-cabal"
       ],
@@ -127,9 +135,6 @@
         "tasty-hunit",
         "tasty-quickcheck",
         "temporary"
-      ],
-      "matchUpdateTypes": [
-        "major"
       ],
       "automerge": true
     },
@@ -145,6 +150,14 @@
       "matchUpdateTypes": [
         "major"
       ],
+      "automerge": true
+    },
+    {
+      "description": "The three-day wait gives others time to flag a compromised release. qua-world publishes these releases itself, so no one else would flag them first",
+      "matchPackageNames": [
+        "qua-world/**"
+      ],
+      "minimumReleaseAge": null,
       "automerge": true
     },
     {
