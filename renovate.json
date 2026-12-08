@@ -182,9 +182,12 @@
       "automerge": false
     },
     {
-      "description": "No pull request runs the daily stale sweep, so a major to its actions would first run on develop. Runner images are exempt: CI runs the same image on the pull request.",
+      "description": "No pull request runs the daily stale sweep, so a major to its actions would first run on develop. GitHub's own actions are exempt: the job already trusts GitHub, the sweep holds no credential, and a broken action fails the next run and prunes nothing. Runner images are exempt: CI runs the same image on the pull request.",
       "matchFileNames": [
         ".github/workflows/daily.yml"
+      ],
+      "matchPackageNames": [
+        "!actions/**"
       ],
       "matchDatasources": [
         "!github-runners"
