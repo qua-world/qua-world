@@ -8,7 +8,7 @@
 # Fail when a cabal stanza other than a test suite depends on a package that
 # renovate.json lists as test-only.
 #
-# Renovate automerges majors for the listed packages. Its haskell-cabal manager
+# Renovate automerges updates to the listed packages. Its haskell-cabal manager
 # does not record which stanza a dependency comes from, so renovate.json names
 # the packages instead of matching the test suite. A listed package added to a
 # library or executable would keep automerging.
@@ -43,7 +43,7 @@ listed=$(sed '/^[[:space:]]*\/\//d' renovate.json |
 
 # GitHub reads ::error workflow commands from stdout, so errors stay off stderr.
 if [ -z "$listed" ]; then
-  echo "::error file=renovate.json::no haskell-cabal rule automerges majors for named packages"
+  echo "::error file=renovate.json::no haskell-cabal rule automerges named packages"
   exit 1
 fi
 

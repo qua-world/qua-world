@@ -2,12 +2,11 @@
 #
 # SPDX-License-Identifier: MIT
 
-# Print the packages whose haskell-cabal majors renovate.json automerges,
+# Print the haskell-cabal packages renovate.json names in an automerge rule,
 # separated by spaces.
 
 [.packageRules[]?
  | select(.automerge == true
-          and ((.matchManagers // []) | index("haskell-cabal"))
-          and (.matchUpdateTypes // [] | index("major")))
+          and ((.matchManagers // []) | index("haskell-cabal")))
  | .matchDepNames[]?]
 | unique | join(" ")
