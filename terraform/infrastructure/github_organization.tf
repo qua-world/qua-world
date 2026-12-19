@@ -39,8 +39,7 @@ resource "github_actions_organization_permissions" "org" {
     github_owned_allowed = true
     verified_allowed     = true
 
-    # Actions and reusable workflows outside GitHub's own, including actions a
-    # composite action calls.
+    # Include every third-party action that a composite action calls.
     # `@*` admits any ref, and sha_pinning_required then demands a SHA.
     patterns_allowed = [
       "8c6794b6/hpc-codecov-action@*",
