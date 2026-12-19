@@ -43,6 +43,7 @@ resource "github_actions_organization_permissions" "org" {
     # `@*` admits any ref, and sha_pinning_required then demands a SHA.
     patterns_allowed = [
       "8c6794b6/hpc-codecov-action@*",
+      "alunduil/renovate-config/.github/workflows/request-renovate-run.yml@*",
       "astral-sh/setup-uv@*",
       "bats-core/bats-action@*",
       "codecov/codecov-action@*",
