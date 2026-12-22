@@ -100,6 +100,7 @@
     {
       // A hold overrides this rule only when listed after it.
       "matchUpdateTypes": [
+        "major",
         "minor",
         "patch",
         "pin",
@@ -117,14 +118,6 @@
       "automerge": false
     },
     {
-      "description": "A breaking change, such as a semver 0.x minor, can pass every check and still break behaviour no test covers. A pre-commit hook ships in nothing, and CI runs its new version over every file it governs",
-      "matchIsBreaking": true,
-      "matchManagers": [
-        "!pre-commit"
-      ],
-      "automerge": false
-    },
-    {
       "description": "A package used only by the test suite ships in nothing, and a required check builds and runs the suite against its new version on the pull request",
       "matchManagers": [
         "haskell-cabal"
@@ -135,20 +128,6 @@
         "tasty-hunit",
         "tasty-quickcheck",
         "temporary"
-      ],
-      "automerge": true
-    },
-    {
-      "description": "A major to a runner image, an action, or a pre-commit hook changes only CI, and a required check runs it on the pull request. Container images are exempt: one sets the glibc and libraries the AppImage builds and launches against.",
-      "matchManagers": [
-        "github-actions",
-        "pre-commit"
-      ],
-      "matchDatasources": [
-        "!docker"
-      ],
-      "matchUpdateTypes": [
-        "major"
       ],
       "automerge": true
     },
