@@ -111,11 +111,41 @@
       "automerge": true
     },
     {
+      "description": "The automerge rule above leaves out these update types, so they wait for review. They carry no release date. Rules with their own hold note are exempt",
+      "matchUpdateTypes": [
+        "lockfileUpdate",
+        "rollback",
+        "bump",
+        "replacement"
+      ],
+      "matchManagers": [
+        "!haskell-cabal"
+      ],
+      "matchFileNames": [
+        "!terraform/bootstrap/**"
+      ],
+      "matchPackageNames": [
+        "!qua-world/**",
+        "!hashicorp/terraform",
+        "!google-github-actions/setup-gcloud"
+      ],
+      "automerge": false,
+      "prBodyNotes": [
+        "Held under rule 6 of the Renovate merge policy (alunduil/renovate-config#292): review the new version and its release date, then merge."
+      ]
+    },
+    {
       "description": "Hackage records no release dates, so a cabal update skips the three-day wait and waits for review instead",
       "matchManagers": [
         "haskell-cabal"
       ],
-      "automerge": false
+      "automerge": false,
+      // Renovate concatenates notes from every matching rule, so a later rule
+      // that automerges can't remove this one. Keep the names in step with the
+      // test-only rule below.
+      "prBodyNotes": [
+        "{{#unless (includes (toArray 'QuickCheck' 'tasty' 'tasty-hunit' 'tasty-quickcheck' 'temporary') depName)}}Held under rule 6 of the Renovate merge policy (alunduil/renovate-config#292): review the release and its upload date at https://hackage.haskell.org/package/{{depName}}, then merge.{{/unless}}"
+      ]
     },
     {
       "description": "A package used only by the test suite ships in nothing, and a required check builds and runs the suite against its new version on the pull request",
@@ -144,7 +174,10 @@
       "matchFileNames": [
         "terraform/bootstrap/**"
       ],
-      "automerge": false
+      "automerge": false,
+      "prBodyNotes": [
+        "Held under rule 1 of the Renovate merge policy (alunduil/renovate-config#292): check out `{{branchName}}`, run `just bootstrap`, then merge."
+      ]
     },
     {
       "description": "Renovate automerges a branch only when all its updates automerge, so held bootstrap updates must not share a branch with infrastructure updates",
@@ -158,7 +191,12 @@
       "matchDepNames": [
         "hashicorp/terraform"
       ],
-      "automerge": false
+      "automerge": false,
+      // Omitted where the bootstrap note already applies, and for the workflow
+      // patches that the last rule automerges.
+      "prBodyNotes": [
+        "{{#unless (or (containsString packageFile 'terraform/bootstrap/') (and (equals updateType 'patch') (containsString packageFile '.github/workflows/')))}}Held under rule 2 of the Renovate merge policy (alunduil/renovate-config#292): read the release's upgrade notes for state format changes, which no required check sees, then merge.{{/unless}}"
+      ]
     },
     {
       "description": "No pull request runs the daily stale sweep, so a major to its actions would first run on develop. GitHub's own actions are exempt: the job already trusts GitHub, the sweep holds no credential, and a broken action fails the next run and prunes nothing. Runner images are exempt: CI runs the same image on the pull request.",
@@ -174,14 +212,20 @@
       "matchUpdateTypes": [
         "major"
       ],
-      "automerge": false
+      "automerge": false,
+      "prBodyNotes": [
+        "Held under rule 2 of the Renovate merge policy (alunduil/renovate-config#292): run `gh workflow run daily.yml --ref {{branchName}} -f debug-only=true`, then merge once that run passes."
+      ]
     },
     {
       "description": "Only the deployer access check runs this action, and no pull request runs that check",
       "matchPackageNames": [
         "google-github-actions/setup-gcloud"
       ],
-      "automerge": false
+      "automerge": false,
+      "prBodyNotes": [
+        "Held under rule 2 of the Renovate merge policy (alunduil/renovate-config#292): merge, then run `gh workflow run deployer-access.yml --ref develop`, which only `develop` can run."
+      ]
     },
     {
       "description": "Terraform changes its state format only in a minor or major release, so an applied patch can be reverted. Keep this rule after the Terraform hold, which it overrides. The file list leaves out bootstrap's required_version, which Renovate also extracts as hashicorp/terraform.",
