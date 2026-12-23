@@ -57,6 +57,12 @@
       "extractVersionTemplate": "^(?<version>\\d+\\.\\d+)"
     }
   ],
+  // Values for the hold notes below. Renovate concatenates prBodyNotes from
+  // every matching rule, so a later rule that automerges can't remove an
+  // earlier note. It sets Automerges instead, and the note then renders empty.
+  "prBodyDefinitions": {
+    "MergePolicy": "Renovate merge policy (alunduil/renovate-config#292)"
+  },
   "packageRules": [
     {
       // None of these update types can carry a release timestamp, so a bake
@@ -131,7 +137,7 @@
       ],
       "automerge": false,
       "prBodyNotes": [
-        "Held under rule 6 of the Renovate merge policy (alunduil/renovate-config#292): review the new version and its release date, then merge."
+        "Held under rule 6 of the {{prBodyDefinitions.MergePolicy}}: review the new version and its release date, then merge."
       ]
     },
     {
@@ -140,11 +146,8 @@
         "haskell-cabal"
       ],
       "automerge": false,
-      // Renovate concatenates notes from every matching rule, so a later rule
-      // that automerges can't remove this one. Keep the names in step with the
-      // test-only rule below.
       "prBodyNotes": [
-        "{{#unless (includes (toArray 'QuickCheck' 'tasty' 'tasty-hunit' 'tasty-quickcheck' 'temporary') depName)}}Held under rule 6 of the Renovate merge policy (alunduil/renovate-config#292): review the release and its upload date at https://hackage.haskell.org/package/{{depName}}, then merge.{{/unless}}"
+        "{{#unless prBodyDefinitions.Automerges}}Held under rule 6 of the {{prBodyDefinitions.MergePolicy}}: review the release and its upload date at https://hackage.haskell.org/package/{{depName}}, then merge.{{/unless}}"
       ]
     },
     {
@@ -159,7 +162,10 @@
         "tasty-quickcheck",
         "temporary"
       ],
-      "automerge": true
+      "automerge": true,
+      "prBodyDefinitions": {
+        "Automerges": "true"
+      }
     },
     {
       "description": "The three-day wait gives others time to flag a compromised release. qua-world publishes these releases itself, so no one else would flag them first",
@@ -176,7 +182,7 @@
       ],
       "automerge": false,
       "prBodyNotes": [
-        "Held under rule 1 of the Renovate merge policy (alunduil/renovate-config#292): check out `{{branchName}}`, run `just bootstrap`, then merge."
+        "Held under rule 1 of the {{prBodyDefinitions.MergePolicy}}: check out `{{branchName}}`, run `just bootstrap`, then merge."
       ]
     },
     {
@@ -187,15 +193,16 @@
       "groupName": "bootstrap layer"
     },
     {
-      "description": "A newer Terraform can write state an older one cannot read, so an applied bump cannot always be reverted",
+      "description": "A newer Terraform can write state an older one cannot read, so an applied bump cannot always be reverted. The bootstrap rule already holds that layer",
+      "matchFileNames": [
+        "!terraform/bootstrap/**"
+      ],
       "matchDepNames": [
         "hashicorp/terraform"
       ],
       "automerge": false,
-      // Omitted where the bootstrap note already applies, and for the workflow
-      // patches that the last rule automerges.
       "prBodyNotes": [
-        "{{#unless (or (containsString packageFile 'terraform/bootstrap/') (and (equals updateType 'patch') (containsString packageFile '.github/workflows/')))}}Held under rule 2 of the Renovate merge policy (alunduil/renovate-config#292): read the release's upgrade notes for state format changes, which no required check sees, then merge.{{/unless}}"
+        "{{#unless prBodyDefinitions.Automerges}}Held under rule 2 of the {{prBodyDefinitions.MergePolicy}}: read the release's upgrade notes for state format changes, which no required check sees, then merge.{{/unless}}"
       ]
     },
     {
@@ -214,7 +221,7 @@
       ],
       "automerge": false,
       "prBodyNotes": [
-        "Held under rule 2 of the Renovate merge policy (alunduil/renovate-config#292): run `gh workflow run daily.yml --ref {{branchName}} -f debug-only=true`, then merge once that run passes."
+        "Held under rule 2 of the {{prBodyDefinitions.MergePolicy}}: run `gh workflow run daily.yml --ref {{branchName}} -f debug-only=true`, then merge once that run passes."
       ]
     },
     {
@@ -224,7 +231,7 @@
       ],
       "automerge": false,
       "prBodyNotes": [
-        "Held under rule 2 of the Renovate merge policy (alunduil/renovate-config#292): merge, then run `gh workflow run deployer-access.yml --ref develop`, which only `develop` can run."
+        "Held under rule 2 of the {{prBodyDefinitions.MergePolicy}}: merge, then run `gh workflow run deployer-access.yml --ref develop`, which only `develop` can run."
       ]
     },
     {
@@ -240,7 +247,10 @@
       "matchUpdateTypes": [
         "patch"
       ],
-      "automerge": true
+      "automerge": true,
+      "prBodyDefinitions": {
+        "Automerges": "true"
+      }
     }
   ],
   "osvVulnerabilityAlerts": true,
