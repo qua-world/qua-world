@@ -57,9 +57,9 @@
       "extractVersionTemplate": "^(?<version>\\d+\\.\\d+)"
     }
   ],
-  // Values for the hold notes below. Renovate concatenates prBodyNotes from
-  // every matching rule, so a later rule that automerges can't remove an
-  // earlier note. It sets Automerges instead, and the note then renders empty.
+  // Renovate collects prBodyNotes from every matching rule, so overriding a
+  // hold leaves its note in place. Set Automerges in the overriding rule to
+  // blank the note.
   "prBodyDefinitions": {
     "MergePolicy": "Renovate merge policy (alunduil/renovate-config#292)"
   },
@@ -117,7 +117,7 @@
       "automerge": true
     },
     {
-      "description": "The automerge rule above leaves out these update types, so they wait for review. They carry no release date. Rules with their own hold note are exempt",
+      "description": "These update types carry no release date, so they wait for review. Each excluded manager, file, and package has its own rule",
       "matchUpdateTypes": [
         "lockfileUpdate",
         "rollback",
@@ -193,7 +193,7 @@
       "groupName": "bootstrap layer"
     },
     {
-      "description": "A newer Terraform can write state an older one cannot read, so an applied bump cannot always be reverted. The bootstrap rule already holds that layer",
+      "description": "A newer Terraform can write state an older one cannot read, so an applied bump cannot always be reverted. The bootstrap layer has its own hold",
       "matchFileNames": [
         "!terraform/bootstrap/**"
       ],
@@ -202,7 +202,7 @@
       ],
       "automerge": false,
       "prBodyNotes": [
-        "{{#unless prBodyDefinitions.Automerges}}Held under rule 2 of the {{prBodyDefinitions.MergePolicy}}: read the release's upgrade notes for state format changes, which no required check sees, then merge.{{/unless}}"
+        "{{#unless prBodyDefinitions.Automerges}}Held under rule 2 of the {{prBodyDefinitions.MergePolicy}}: check the release's upgrade notes for state format changes, then merge.{{/unless}}"
       ]
     },
     {
@@ -221,7 +221,7 @@
       ],
       "automerge": false,
       "prBodyNotes": [
-        "Held under rule 2 of the {{prBodyDefinitions.MergePolicy}}: run `gh workflow run daily.yml --ref {{branchName}} -f debug-only=true`, then merge once that run passes."
+        "Held under rule 2 of the {{prBodyDefinitions.MergePolicy}}: run `gh workflow run daily.yml --ref {{branchName}} -f debug-only=true`, then merge if the run passes."
       ]
     },
     {
@@ -231,7 +231,7 @@
       ],
       "automerge": false,
       "prBodyNotes": [
-        "Held under rule 2 of the {{prBodyDefinitions.MergePolicy}}: merge, then run `gh workflow run deployer-access.yml --ref develop`, which only `develop` can run."
+        "Held under rule 2 of the {{prBodyDefinitions.MergePolicy}}: merge, then run `gh workflow run deployer-access.yml --ref develop`."
       ]
     },
     {
