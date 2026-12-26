@@ -21,8 +21,12 @@ its sole code owner. The operator's repositories share one merge policy,
 - Required checks bind everyone.
 - GitHub's automatic merging stays off.
 
-qua-world differs in two ways: who has access, and which branches the review
-covers.
+[alunduil-infrastructure's ADR 0009](https://github.com/alunduil/alunduil-infrastructure/blob/main/docs/adr/0009-hold-only-the-updates-checks-cannot-cover.md)
+decides which Renovate pull requests merge without that review and which wait
+for the operator.
+
+qua-world differs from ADR 0008 in two ways: who has access, and which branches
+the review covers.
 
 Six members besides the operator belong to the organization: `@albmin`,
 `@matt-kempster`, `@moiseev`, `@neoproxy`, `@TKFOO84`, and `@velveteer`. They
@@ -31,7 +35,7 @@ forks. The organization has no teams.
 
 ## Decision
 
-qua-world follows ADR 0008, with these differences:
+qua-world follows ADR 0009 unchanged, and ADR 0008 with these differences:
 
 - CODEOWNERS names `@alunduil`, not a team. Nobody else can merge, so a team
   would hold one person.
